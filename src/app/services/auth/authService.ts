@@ -152,6 +152,14 @@ export class AuthService {
     return roles === 'logistics' || roles === 'ROLE_LOGISTICS' || roles === 'LOGISTICS';
   }
 
+  isSolicitudes(): boolean {
+    const roles = this.getUserRole();
+    if (Array.isArray(roles)) {
+      return roles.includes('ROLE_SOLICITUDES') || roles.includes('SOLICITUDES');
+    }
+    return roles === 'solicitudes' || roles === 'ROLE_SOLICITUDES' || roles === 'SOLICITUDES';
+  }
+
   /* Verifica si la contraseña actual es correcta */
   checkPassword(current_password: string): Observable<{match: boolean}> {
     return this.http.post<{match: boolean}>(`${this.apiUrl}/check-password`, { current_password });

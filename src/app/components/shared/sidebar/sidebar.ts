@@ -63,6 +63,10 @@ export class Sidebar implements OnInit {
     return this.authService.isAdmin() || this.authService.isLogistics();
   }
 
+  get canViewSolicitudes(): boolean {
+    return this.authService.isAdmin() || this.authService.isSolicitudes();
+  }
+
   get currentUser(): any {
     return this.authService.getUserProfile();
   }
@@ -78,7 +82,11 @@ export class Sidebar implements OnInit {
 
   get userRoleLabel(): string {
     if (this.isAdmin) return 'Administrador';
-    if (this.authService.isLogistics()) return 'Logística';
+    const isLog = this.authService.isLogistics();
+    const isSol = this.authService.isSolicitudes();
+    if (isLog && isSol) return 'Logística · Solicitudes';
+    if (isLog) return 'Logística';
+    if (isSol) return 'Solicitudes';
     return 'Miembro';
   }
 

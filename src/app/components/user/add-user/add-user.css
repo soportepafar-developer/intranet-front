@@ -241,10 +241,107 @@
   display: block;
 }
 
-.role-select-card input[type="radio"] {
+.roles-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.5rem 2.5rem;
+}
+
+.roles-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.segmented-roles {
+  display: inline-flex;
+  background: var(--bg-main);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  gap: 4px;
+}
+
+.role-pill-option {
+  position: relative;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+  user-select: none;
+}
+
+.role-pill-option input[type="radio"] {
   position: absolute;
   opacity: 0;
   pointer-events: none;
+}
+
+.role-pill-option:hover:not(.disabled) {
+  color: var(--text-dark);
+}
+
+.role-pill-option.selected {
+  background: var(--bg-card);
+  color: var(--primary-color);
+  box-shadow: var(--shadow-xs);
+}
+
+.role-pill-option.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.module-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.module-chip-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.52rem 0.95rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+  user-select: none;
+}
+
+.module-chip-toggle input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.module-chip-toggle i {
+  font-size: 0.85rem;
+  color: var(--border-dark);
+}
+
+.module-chip-toggle:hover {
+  border-color: var(--primary-color);
+}
+
+.module-chip-toggle.selected {
+  background: var(--primary-light);
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.module-chip-toggle.selected i {
+  color: var(--primary-color);
 }
 
 .role-card-inner {
@@ -263,26 +360,12 @@
   justify-content: center;
   font-size: 1rem;
   flex-shrink: 0;
+  background: var(--primary-light);
+  color: var(--primary-color);
 }
 
-.role-card-icon.superadmin {
-  background: rgba(168, 85, 247, 0.12);
-  color: #9333ea;
-}
-
-.role-card-icon.admin {
-  background: var(--primary-light, #eef2ff);
-  color: var(--primary-color, #3240a5);
-}
-
-.role-card-icon.logistics {
-  background: rgba(14, 165, 233, 0.12);
-  color: #0284c7;
-}
-
-.role-card-icon.regular {
-  background: rgba(16, 185, 129, 0.12);
-  color: #059669;
+.module-roles-title {
+  margin-top: 1.5rem;
 }
 
 .role-card-info {

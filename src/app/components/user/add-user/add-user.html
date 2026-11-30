@@ -116,76 +116,44 @@
       </div>
 
       <div class="roles-section">
-        <label class="section-title">
-          <i class="fa-solid fa-user-gear"></i> Rol en el Sistema
-        </label>
-        
-        <div class="role-cards-grid">
-          @if (isSuperAdmin) {
-            <label class="role-select-card" [class.selected]="userData.role === 'superadmin'">
-              <input type="radio" name="role" value="superadmin" [(ngModel)]="userData.role">
-              <div class="role-card-inner">
-                <div class="role-card-icon superadmin">
-                  <i class="fa-solid fa-crown"></i>
-                </div>
-                <div class="role-card-info">
-                  <div class="role-card-title">Super Admin</div>
-                  <div class="role-card-desc">Control total del sistema y configuración</div>
-                </div>
-                <div class="check-indicator">
-                  <i class="fa-solid fa-check"></i>
-                </div>
+        <div class="roles-row">
+          <div class="roles-group">
+            <label class="section-title">Rol</label>
+            <div class="segmented-roles">
+              @if (isSuperAdmin) {
+                <label class="role-pill-option" [class.selected]="userData.baseRole === 'superadmin'">
+                  <input type="radio" name="baseRole" value="superadmin" [(ngModel)]="userData.baseRole">
+                  <span>Super Admin</span>
+                </label>
+              }
+              <label class="role-pill-option" [class.selected]="userData.baseRole === 'admin'" [class.disabled]="!isAdmin">
+                <input type="radio" name="baseRole" value="admin" [(ngModel)]="userData.baseRole" [disabled]="!isAdmin">
+                <span>Administrador</span>
+              </label>
+              <label class="role-pill-option" [class.selected]="userData.baseRole === 'regular'">
+                <input type="radio" name="baseRole" value="regular" [(ngModel)]="userData.baseRole">
+                <span>Regular</span>
+              </label>
+            </div>
+          </div>
+
+          @if (userData.baseRole === 'regular') {
+            <div class="roles-group">
+              <label class="section-title">Acceso a módulos</label>
+              <div class="module-toggles">
+                <label class="module-chip-toggle" [class.selected]="userData.hasLogistics">
+                  <input type="checkbox" name="hasLogistics" [(ngModel)]="userData.hasLogistics">
+                  <i class="fa-solid" [ngClass]="userData.hasLogistics ? 'fa-circle-check' : 'fa-circle'"></i>
+                  <span>Logística</span>
+                </label>
+                <label class="module-chip-toggle" [class.selected]="userData.hasSolicitudes">
+                  <input type="checkbox" name="hasSolicitudes" [(ngModel)]="userData.hasSolicitudes">
+                  <i class="fa-solid" [ngClass]="userData.hasSolicitudes ? 'fa-circle-check' : 'fa-circle'"></i>
+                  <span>Solicitudes</span>
+                </label>
               </div>
-            </label>
+            </div>
           }
-
-          <label class="role-select-card" [class.selected]="userData.role === 'admin'" [class.disabled]="!isAdmin">
-            <input type="radio" name="role" value="admin" [(ngModel)]="userData.role" [disabled]="!isAdmin">
-            <div class="role-card-inner">
-              <div class="role-card-icon admin">
-                <i class="fa-solid fa-shield-halved"></i>
-              </div>
-              <div class="role-card-info">
-                <div class="role-card-title">Administrador</div>
-                <div class="role-card-desc">Gestión de usuarios, tareas y reportes</div>
-              </div>
-              <div class="check-indicator">
-                <i class="fa-solid fa-check"></i>
-              </div>
-            </div>
-          </label>
-
-          <label class="role-select-card" [class.selected]="userData.role === 'logistics'">
-            <input type="radio" name="role" value="logistics" [(ngModel)]="userData.role">
-            <div class="role-card-inner">
-              <div class="role-card-icon logistics">
-                <i class="fa-solid fa-box"></i>
-              </div>
-              <div class="role-card-info">
-                <div class="role-card-title">Logística</div>
-                <div class="role-card-desc">Gestión de inventario y artículos</div>
-              </div>
-              <div class="check-indicator">
-                <i class="fa-solid fa-check"></i>
-              </div>
-            </div>
-          </label>
-
-          <label class="role-select-card" [class.selected]="userData.role === 'regular'">
-            <input type="radio" name="role" value="regular" [(ngModel)]="userData.role">
-            <div class="role-card-inner">
-              <div class="role-card-icon regular">
-                <i class="fa-solid fa-user"></i>
-              </div>
-              <div class="role-card-info">
-                <div class="role-card-title">Regular</div>
-                <div class="role-card-desc">Participación en tablero y chat interno</div>
-              </div>
-              <div class="check-indicator">
-                <i class="fa-solid fa-check"></i>
-              </div>
-            </div>
-          </label>
         </div>
       </div>
 

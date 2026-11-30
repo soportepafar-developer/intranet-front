@@ -79,9 +79,11 @@
                       'fa-crown': user.role === 'superadmin',
                       'fa-shield-halved': user.role === 'admin',
                       'fa-box': user.role === 'logistics',
+                      'fa-inbox': user.role === 'solicitudes',
+                      'fa-layer-group': user.role === 'logistics_solicitudes',
                       'fa-user': user.role === 'regular'
                     }"></i>
-                    {{ user.role === 'superadmin' ? 'Super Admin' : user.role === 'admin' ? 'Administrador' : user.role === 'logistics' ? 'Logística' : 'Regular' }}
+                    {{ user.role === 'superadmin' ? 'Super Admin' : user.role === 'admin' ? 'Administrador' : user.role === 'logistics_solicitudes' ? 'Logística · Solicitudes' : user.role === 'logistics' ? 'Logística' : user.role === 'solicitudes' ? 'Solicitudes' : 'Regular' }}
                   </span>
                 </div>
               </td>
@@ -175,9 +177,11 @@
                   'fa-crown': selectedUser.role === 'superadmin',
                   'fa-shield-halved': selectedUser.role === 'admin',
                   'fa-box': selectedUser.role === 'logistics',
+                  'fa-inbox': selectedUser.role === 'solicitudes',
+                  'fa-layer-group': selectedUser.role === 'logistics_solicitudes',
                   'fa-user': selectedUser.role === 'regular'
                 }"></i>
-                {{ selectedUser.role === 'superadmin' ? 'Super Admin' : selectedUser.role === 'admin' ? 'Administrador' : selectedUser.role === 'logistics' ? 'Logística' : 'Regular' }}
+                {{ selectedUser.role === 'superadmin' ? 'Super Admin' : selectedUser.role === 'admin' ? 'Administrador' : selectedUser.role === 'logistics_solicitudes' ? 'Logística · Solicitudes' : selectedUser.role === 'logistics' ? 'Logística' : selectedUser.role === 'solicitudes' ? 'Solicitudes' : 'Regular' }}
               </span>
             </span>
           </div>

@@ -10,6 +10,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { CustomDropdown } from '../../shared/custom-dropdown/custom-dropdown';
+import { ToastService } from '../../../services/toast/toast.service';
 
 @Component({
   selector: 'app-users',
@@ -24,6 +25,7 @@ export class Users implements OnInit, OnDestroy {
     { label: 'Super Admin', value: 'superadmin' },
     { label: 'Administrador', value: 'admin' },
     { label: 'Logística', value: 'logistics' },
+    { label: 'Solicitudes', value: 'solicitudes' },
     { label: 'Regular', value: 'regular' }
   ];
   users: User[] = [];
@@ -48,7 +50,8 @@ export class Users implements OnInit, OnDestroy {
   constructor(
     private userService: UserService,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private toast: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -87,6 +90,7 @@ export class Users implements OnInit, OnDestroy {
     if (this.roleFilter === 'superadmin') apiRole = 'ROLE_SUPER_ADMIN';
     else if (this.roleFilter === 'admin') apiRole = 'ROLE_ADMIN';
     else if (this.roleFilter === 'logistics') apiRole = 'ROLE_LOGISTICS';
+    else if (this.roleFilter === 'solicitudes') apiRole = 'ROLE_SOLICITUDES';
     else if (this.roleFilter === 'regular') apiRole = 'ROLE_USER';
 
     this.userService.getUsers(this.pageIndex + 1, this.pageSize, this.searchTerm, apiRole).subscribe(
@@ -102,7 +106,11 @@ export class Users implements OnInit, OnDestroy {
             const roles = Array.isArray(u.roles) ? u.roles : (typeof u.roles === 'string' ? [u.roles] : (typeof u.role === 'string' ? [u.role] : []));
             if (roles.includes('ROLE_SUPER_ADMIN') || roles.includes('SUPER_ADMIN')) return 'superadmin';
             if (roles.includes('ROLE_ADMIN') || roles.includes('ADMIN')) return 'admin';
-            if (roles.includes('ROLE_LOGISTICS') || roles.includes('LOGISTICS')) return 'logistics';
+            const isLog = roles.includes('ROLE_LOGISTICS') || roles.includes('LOGISTICS');
+            const isSol = roles.includes('ROLE_SOLICITUDES') || roles.includes('SOLICITUDES');
+            if (isLog && isSol) return 'logistics_solicitudes';
+            if (isLog) return 'logistics';
+            if (isSol) return 'solicitudes';
             return 'regular';
           })(),
           cargo: 'Usuario',
@@ -163,7 +171,7 @@ export class Users implements OnInit, OnDestroy {
     const targetUser = this.users.find(u => u.id === id);
     
     if (!targetUser || !this.canDelete(targetUser)) {
-      alert('No tienes permisos para cambiar el estado de este usuario.');
+      this.toast.warning('No tienes permisos para cambiar el estado de este usuario.');
       return;
     }
 
@@ -174,7 +182,7 @@ export class Users implements OnInit, OnDestroy {
       },
       error: (error) => {
         console.error('Error al cambiar estado del usuario', error);
-        alert('No se pudo cambiar el estado del usuario (Error 403 Forbidden). Esto suele ser un problema de permisos en el servidor o que la sesión ha expirado.');
+        this.toast.error('No se pudo cambiar el estado del usuario (Error 403 Forbidden). Verifica permisos o sesión.');
       }
     });
   }
@@ -184,8 +192,13 @@ export class Users implements OnInit, OnDestroy {
     if (!targetUser) return false;
     if (this.isSuperAdmin) return true;
     if (!this.isAdminUser) return false;
-    // Un Admin solo puede editar a usuarios Regulares o Logística
-    return targetUser.role === 'regular' || targetUser.role === 'logistics';
+    // Un Admin solo puede editar a usuarios Regulares, Logística o Solicitudes
+    return (
+      targetUser.role === 'regular' ||
+      targetUser.role === 'logistics' ||
+      targetUser.role === 'solicitudes' ||
+      targetUser.role === 'logistics_solicitudes'
+    );
   }
 
   canDelete(targetUser: User | null | undefined): boolean {

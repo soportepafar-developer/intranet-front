@@ -1,7 +1,18 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router, Routes } from '@angular/router';
 import { Login } from './components/auth/login/login';
 import { Board } from './components/board/board'; 
 import { authGuard } from './authGuard/auth-guard'; 
+import { AuthService } from './services/auth/authService';
+
+const solicitudesGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+  if (authService.isAdmin() || authService.isSolicitudes()) {
+    return true;
+  }
+  return router.createUrlTree(['/board']);
+};
 import { Articles } from './components/inventory/articles/articles';
 import { AddArticle } from './components/inventory/add-article/add-article';
 import { Profile } from './components/profile/profile';
@@ -72,7 +83,7 @@ export const routes: Routes = [
   {
     path: 'solicitudes',
     loadComponent: () => import('./components/solicitudes/solicitudes').then(m => m.Solicitudes),
-    canActivate: [authGuard]
+    canActivate: [authGuard, solicitudesGuard]
   },
 
   { 

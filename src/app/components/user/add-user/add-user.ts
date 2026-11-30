@@ -5,6 +5,7 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { UserService } from '../../../services/user/userService';
 import { AuthService } from '../../../services/auth/authService';
 import { UserRole } from '../../../models/user';
+import { ToastService } from '../../../services/toast/toast.service';
 
 @Component({
   selector: 'app-add-user',
@@ -20,6 +21,9 @@ export class AddUser implements OnInit {
     apellido: '',
     email: '',
     role: 'regular' as UserRole,
+    baseRole: 'regular' as 'superadmin' | 'admin' | 'regular',
+    hasLogistics: false,
+    hasSolicitudes: false,
     cargo: 'Usuario',
     estado: 'Activo' as 'Activo' | 'Inactivo',
     nuevaPassword: '',
@@ -40,7 +44,8 @@ export class AddUser implements OnInit {
     private userService: UserService,
     private authService: AuthService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private toast: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -73,24 +78,50 @@ export class AddUser implements OnInit {
         const isTargetSuperAdmin = rolesArray.includes('ROLE_SUPER_ADMIN') || rolesArray.includes('SUPER_ADMIN');
         const isTargetAdmin = rolesArray.includes('ROLE_ADMIN') || rolesArray.includes('ADMIN');
         const isTargetLogistics = rolesArray.includes('ROLE_LOGISTICS') || rolesArray.includes('LOGISTICS');
-        const rawRole = isTargetSuperAdmin ? 'ROLE_SUPER_ADMIN' : (isTargetAdmin ? 'ROLE_ADMIN' : (isTargetLogistics ? 'ROLE_LOGISTICS' : 'ROLE_USER'));
-        
+        const isTargetSolicitudes = rolesArray.includes('ROLE_SOLICITUDES') || rolesArray.includes('SOLICITUDES');
+        const rawRole = isTargetSuperAdmin
+          ? 'ROLE_SUPER_ADMIN'
+          : isTargetAdmin
+            ? 'ROLE_ADMIN'
+            : isTargetLogistics
+              ? 'ROLE_LOGISTICS'
+              : isTargetSolicitudes
+                ? 'ROLE_SOLICITUDES'
+                : 'ROLE_USER';
+
         this.targetUserRole = rawRole;
 
         // Si es admin normal, no puede editar a un super admin o a otro admin
         if (this.isAdmin && !this.isSuperAdmin) {
           if (isTargetSuperAdmin || isTargetAdmin) {
-            alert('No tienes permisos para editar a este usuario (Nivel superior o igual).');
+            this.toast.warning('No tienes permisos para editar a este usuario (Nivel superior o igual).');
             this.router.navigate(['/user/users']);
             return;
           }
         }
 
+        const baseRole: 'superadmin' | 'admin' | 'regular' = isTargetSuperAdmin
+          ? 'superadmin'
+          : isTargetAdmin
+            ? 'admin'
+            : 'regular';
+
         this.userData = {
           nombre: user.name || user.nombre || '',
           apellido: user.surname || user.apellido || '',
           email: user.email || '',
-          role: isTargetSuperAdmin ? 'superadmin' : (isTargetAdmin ? 'admin' : (isTargetLogistics ? 'logistics' : 'regular')),
+          role: isTargetSuperAdmin
+            ? 'superadmin'
+            : isTargetAdmin
+              ? 'admin'
+              : isTargetLogistics
+                ? 'logistics'
+                : isTargetSolicitudes
+                  ? 'solicitudes'
+                  : 'regular',
+          baseRole,
+          hasLogistics: baseRole === 'regular' ? isTargetLogistics : false,
+          hasSolicitudes: baseRole === 'regular' ? isTargetSolicitudes : false,
           cargo: 'Usuario',
           estado: (user.isActive === true || user.active === true || user.enabled === true || user.isActive === 1) ? 'Activo' : 'Inactivo',
           nuevaPassword: '',
@@ -107,26 +138,33 @@ export class AddUser implements OnInit {
   }
 
   onSubmit(): void {
-    const roleValue = this.userData.role === 'superadmin' ? 'ROLE_SUPER_ADMIN' : 
-                     (this.userData.role === 'admin' ? 'ROLE_ADMIN' : 
-                     (this.userData.role === 'logistics' ? 'ROLE_LOGISTICS' : 'ROLE_USER'));
+    let roles: string[] = [];
+    if (this.userData.baseRole === 'superadmin') {
+      roles = ['ROLE_SUPER_ADMIN'];
+    } else if (this.userData.baseRole === 'admin') {
+      roles = ['ROLE_ADMIN'];
+    } else {
+      if (this.userData.hasLogistics) roles.push('ROLE_LOGISTICS');
+      if (this.userData.hasSolicitudes) roles.push('ROLE_SOLICITUDES');
+      if (roles.length === 0) roles = ['ROLE_USER'];
+    }
 
     const apiData: any = {
       email: this.userData.email,
       name: this.userData.nombre,
       surname: this.userData.apellido,
-      roles: [roleValue],
-      role: roleValue // Enviamos ambos por compatibilidad con el endpoint de registro
+      roles,
+      role: roles[0] // Enviamos ambos por compatibilidad con el endpoint de registro
     };
 
     // Validar contraseñas si se ingresó algo
     if (this.userData.nuevaPassword || !this.modoEdicion) {
       if (this.userData.nuevaPassword.length < 6 && (this.userData.nuevaPassword || !this.modoEdicion)) {
-        alert('La contraseña debe tener al menos 6 caracteres');
+        this.toast.warning('La contraseña debe tener al menos 6 caracteres');
         return;
       }
       if (this.userData.nuevaPassword !== this.userData.confirmarPassword) {
-        alert('Las contraseñas no coinciden');
+        this.toast.warning('Las contraseñas no coinciden');
         return;
       }
     }
