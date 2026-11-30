@@ -1003,4 +1003,60 @@ body {
   color: #334155;
 }
 
+/* ==========================================================================
+   NOTIFICACIONES TOAST (MatSnackBar)
+   ========================================================================== */
+.toast-snackbar .mdc-snackbar__surface {
+  border-radius: var(--radius-sm) !important;
+  box-shadow: var(--shadow-lg) !important;
+  font-family: inherit !important;
+  border: 1px solid transparent !important;
+}
+
+.toast-snackbar .mat-mdc-snack-bar-label {
+  font-family: inherit !important;
+  font-size: 0.875rem !important;
+  font-weight: 500 !important;
+}
+
+.toast-snackbar .mat-mdc-snack-bar-action {
+  font-weight: 600 !important;
+}
+
+.toast-success .mdc-snackbar__surface {
+  background-color: var(--success-bg) !important;
+  border-color: var(--success-border) !important;
+}
+.toast-success .mat-mdc-snack-bar-label,
+.toast-success .mat-mdc-snack-bar-action {
+  color: var(--success-text) !important;
+}
+
+.toast-error .mdc-snackbar__surface {
+  background-color: var(--danger-bg) !important;
+  border-color: var(--danger-border) !important;
+}
+.toast-error .mat-mdc-snack-bar-label,
+.toast-error .mat-mdc-snack-bar-action {
+  color: var(--danger-text) !important;
+}
+
+.toast-warning .mdc-snackbar__surface {
+  background-color: var(--warning-bg) !important;
+  border-color: var(--warning-border) !important;
+}
+.toast-warning .mat-mdc-snack-bar-label,
+.toast-warning .mat-mdc-snack-bar-action {
+  color: var(--warning-text) !important;
+}
+
+.toast-info .mdc-snackbar__surface {
+  background-color: var(--info-bg) !important;
+  border-color: var(--info-border) !important;
+}
+.toast-info .mat-mdc-snack-bar-label,
+.toast-info .mat-mdc-snack-bar-action {
+  color: var(--info-text) !important;
+}
+
 

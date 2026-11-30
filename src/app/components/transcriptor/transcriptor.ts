@@ -3,6 +3,7 @@ import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranscriptorService } from '../../services/transcriptorService/transcriptor-service';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
+import { ToastService } from '../../services/toast/toast.service';
 
 @Component({
   selector: 'app-transcriptor',
@@ -24,7 +25,8 @@ export class Transcriptor implements OnDestroy {
 
   constructor(
     private transcriptorService: TranscriptorService,
-    private sanitizer: DomSanitizer
+    private sanitizer: DomSanitizer,
+    private toast: ToastService
   ) {}
 
   onDragOver(event: DragEvent) {
@@ -57,7 +59,7 @@ export class Transcriptor implements OnDestroy {
 
   procesarArchivo(file: File) {
     if (!file.type.startsWith('audio/')) {
-      alert('Por favor sube solo archivos de audio.');
+      this.toast.warning('Por favor sube solo archivos de audio.');
       return;
     }
     

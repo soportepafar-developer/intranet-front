@@ -5,6 +5,7 @@ import { Conversation } from '../../../models/chat';
 import { ChatService } from '../../../services/chat/chatService';
 import { UserService } from '../../../services/user/userService';
 import { AuthService } from '../../../services/auth/authService';
+import { ToastService } from '../../../services/toast/toast.service';
 
 @Component({
   selector: 'app-chat-list',
@@ -44,7 +45,8 @@ export class ChatList implements OnInit {
   constructor(
     private chatService: ChatService, 
     private userService: UserService,
-    private authService: AuthService
+    private authService: AuthService,
+    private toast: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -215,7 +217,7 @@ export class ChatList implements OnInit {
           window.open(meetUrl, '_blank');
         } else {
           console.error('URL inválida', response);
-          alert('No se pudo generar el enlace de la reunión.');
+          this.toast.error('No se pudo generar el enlace de la reunión.');
         }
         
         // Si estábamos en la vista de nueva reunión, regresamos a los chats
@@ -225,7 +227,7 @@ export class ChatList implements OnInit {
       },
       (error) => {
         console.error('Error creando videollamada instantánea', error);
-        alert('Ocurrió un error al intentar crear la reunión.');
+        this.toast.error('Ocurrió un error al intentar crear la reunión.');
       }
     );
   }
