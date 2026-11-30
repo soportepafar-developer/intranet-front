@@ -6,25 +6,26 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
+import { Subscription, interval } from 'rxjs';
 
 import { MatCardModule } from '@angular/material/card';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatMenuModule } from '@angular/material/menu';
 
 import { CustomDropdown } from '../shared/custom-dropdown/custom-dropdown';
 import { SolicitudDetalleDialog } from './solicitud-detalle-dialog/solicitud-detalle-dialog';
 import { SolicitudesService } from '../../services/solicitudes/solicitudes.service';
-import { Solicitud, SolicitudesKpi } from '../../models/solicitud';
+import { ToastService } from '../../services/toast/toast.service';
+import { EstadoSolicitud, Solicitud, SolicitudesKpi } from '../../models/solicitud';
 import {
-  exportSolicitudesToCsv,
   getInitials,
   getSlaBadgeInfo,
   SlaBadgeInfo,
 } from './utils/sla.utils';
+import { downloadXlsxWorkbook, ExcelSheet } from './utils/xlsx.utils';
 
 @Component({
   selector: 'app-solicitudes',
@@ -36,8 +37,8 @@ import {
     MatTabsModule,
     MatPaginatorModule,
     MatTooltipModule,
-    MatSnackBarModule,
     MatDialogModule,
+    MatMenuModule,
     CustomDropdown,
   ],
   templateUrl: './solicitudes.html',
@@ -46,6 +47,7 @@ import {
 })
 export class Solicitudes implements OnInit, OnDestroy {
   private sub?: Subscription;
+  private refreshSub?: Subscription;
 
   allSolicitudes: Solicitud[] = [];
   kpis: SolicitudesKpi = {
@@ -85,7 +87,7 @@ export class Solicitudes implements OnInit, OnDestroy {
 
   constructor(
     private solicitudesService: SolicitudesService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     private dialog: MatDialog
   ) {}
 
@@ -94,10 +96,15 @@ export class Solicitudes implements OnInit, OnDestroy {
       this.allSolicitudes = data;
       this.kpis = this.solicitudesService.calcularKpis(data);
     });
+    this.solicitudesService.cargarDesdeApi().subscribe();
+    this.refreshSub = interval(60000).subscribe(() => {
+      this.solicitudesService.cargarDesdeApi().subscribe();
+    });
   }
 
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
+    this.refreshSub?.unsubscribe();
   }
 
   get clientesFiltrados(): Solicitud[] {
@@ -179,27 +186,57 @@ export class Solicitudes implements OnInit, OnDestroy {
     return getInitials(nombre);
   }
 
-  exportarCsv(): void {
-    const mapTab: Record<number, { data: Solicitud[]; file: string }> = {
-      0: { data: this.clientesFiltrados, file: 'solicitudes_clientes.csv' },
-      1: { data: this.formacionFiltrada, file: 'solicitudes_formacion.csv' },
-      2: { data: this.cvFiltrados, file: 'postulaciones_cv.csv' },
-    };
-    const target = mapTab[this.activeTabIndex] ?? {
-      data: this.allSolicitudes,
-      file: 'solicitudes_intranet.csv',
-    };
+  exportarExcel(): void {
+    const headers = [
+      'ID',
+      'Nombre',
+      'Correo',
+      'Teléfono',
+      'Clasificación',
+      'Tipo / Asunto',
+      'Responsable',
+      'Plazo (días)',
+      'Horas Restantes',
+      'Estado',
+      'Fecha Recepción',
+    ];
 
-    if (!target.data.length) {
-      this.snackBar.open('No hay registros para exportar en esta vista.', 'Cerrar', {
-        duration: 2500,
-      });
+    const toRows = (lista: Solicitud[]) =>
+      lista.map((s) => [
+        s.id,
+        s.nombre,
+        s.email,
+        s.telefono ?? '',
+        s.cliente,
+        s.tipo,
+        s.responsable,
+        s.slaLimiteDias,
+        s.slaHorasRestantes ?? '',
+        s.estado,
+        s.fechaRecepcion,
+      ]);
+
+    const sheets: ExcelSheet[] = [
+      { name: 'Clientes (Lead)', headers, rows: toRows(this.clientesFiltrados) },
+      { name: 'Formación', headers, rows: toRows(this.formacionFiltrada) },
+      { name: 'Postulaciones CV', headers, rows: toRows(this.cvFiltrados) },
+    ];
+
+    const total = sheets.reduce((sum, sh) => sum + sh.rows.length, 0);
+    if (total === 0) {
+      this.toast.warning('No hay registros para exportar.');
       return;
     }
 
-    exportSolicitudesToCsv(target.data, target.file);
-    this.snackBar.open(`Exportado ${target.file}`, 'OK', { duration: 2500 });
+    downloadXlsxWorkbook(sheets, 'solicitudes_intranet.xlsx');
+    this.toast.success('Exportado solicitudes_intranet.xlsx (3 hojas)');
   }
+
+  readonly estados: EstadoSolicitud[] = [
+    'Nuevo',
+    'En revisión',
+    'Respondido',
+  ];
 
   abrirDetalle(sol: Solicitud): void {
     this.dialog.open(SolicitudDetalleDialog, {
@@ -207,6 +244,21 @@ export class Solicitudes implements OnInit, OnDestroy {
       maxWidth: '95vw',
       panelClass: 'solicitud-dialog-panel',
       data: { solicitud: sol },
+    });
+  }
+
+  cambiarEstado(sol: Solicitud, nuevoEstado: EstadoSolicitud): void {
+    if (sol.estado === nuevoEstado) return;
+    this.solicitudesService.updateEstado(sol, nuevoEstado).subscribe({
+      next: () => {
+        this.toast.success(`${sol.id}: estado actualizado a "${nuevoEstado}"`);
+      },
+      error: (err) => {
+        const msg = err?.status === 403
+          ? 'No tienes permisos para actualizar esta solicitud.'
+          : 'No se pudo actualizar el estado en el servidor.';
+        this.toast.error(msg);
+      },
     });
   }
 }

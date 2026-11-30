@@ -8,9 +8,9 @@
     </div>
 
     <div class="header-actions">
-      <button type="button" class="primary-action-btn" (click)="exportarCsv()">
-        <i class="fa-solid fa-download"></i>
-        <span>Exportar CSV</span>
+      <button type="button" class="primary-action-btn" (click)="exportarExcel()">
+        <i class="fa-solid fa-file-excel"></i>
+        <span>Exportar Excel</span>
       </button>
     </div>
   </div>
@@ -115,17 +115,6 @@
               (valueChange)="clienteClasificacionFilter = $event; onSearchChange()"
             ></app-custom-dropdown>
           </div>
-
-          <div class="filter-dropdown">
-            <app-custom-dropdown
-              [options]="canalOptions"
-              [selectedValue]="canalFilter"
-              label="Todos los canales"
-              icon="fa-share-nodes"
-              [showClearOption]="true"
-              (valueChange)="canalFilter = $event; onSearchChange()"
-            ></app-custom-dropdown>
-          </div>
         </div>
       }
     </div>
@@ -148,10 +137,11 @@
             <table class="modern-table">
               <thead>
                 <tr>
-                  <th>ID / CANAL</th>
+                  <th>ID</th>
                   <th>CLIENTE / SOLICITANTE</th>
                   <th>TIPO CLIENTE</th>
                   <th>ASUNTO / MENSAJE</th>
+                  <th>RESPONSABLE</th>
                   <th>TIEMPO RESTANTE</th>
                   <th>ESTADO</th>
                   <th class="text-right">ACCIÓN</th>
@@ -163,7 +153,6 @@
                   <tr>
                     <td>
                       <div class="mono-id">{{ s.id }}</div>
-                      <div class="cell-sub">{{ s.canal }}</div>
                     </td>
                     <td>
                       <div class="person-cell">
@@ -192,6 +181,14 @@
                       </div>
                     </td>
                     <td>
+                      <span
+                        class="responsable-text"
+                        [class.unassigned]="s.responsable === 'Sin asignar'"
+                      >
+                        {{ s.responsable }}
+                      </span>
+                    </td>
+                    <td>
                       <div class="center-cell">
                         <span class="sla-badge" [ngClass]="'sla-' + sla.nivel">
                           {{ sla.texto }}
@@ -204,13 +201,25 @@
                       </div>
                     </td>
                     <td class="text-right">
-                      <button
-                        type="button"
-                        class="table-action-btn"
-                        (click)="abrirDetalle(s)"
-                      >
-                        Ver Ficha
-                      </button>
+                      <div class="table-actions-group">
+                        <button
+                          type="button"
+                          class="table-status-btn"
+                          [matMenuTriggerFor]="estadoMenu"
+                          [matMenuTriggerData]="{ solicitud: s }"
+                          title="Cambiar estado"
+                        >
+                          Estado
+                          <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                        <button
+                          type="button"
+                          class="table-action-btn"
+                          (click)="abrirDetalle(s)"
+                        >
+                          Ver Ficha
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 }
@@ -250,10 +259,11 @@
             <table class="modern-table">
               <thead>
                 <tr>
-                  <th>ID / CANAL</th>
+                  <th>ID</th>
                   <th>SOLICITANTE</th>
                   <th>CONSULTA</th>
                   <th>REMITENTE OFICIAL</th>
+                  <th>RESPONSABLE</th>
                   <th>TIEMPO RESTANTE</th>
                   <th>ESTADO</th>
                   <th class="text-right">ACCIÓN</th>
@@ -265,7 +275,6 @@
                   <tr>
                     <td>
                       <div class="mono-id">{{ s.id }}</div>
-                      <div class="cell-sub">{{ s.canal }}</div>
                     </td>
                     <td>
                       <div class="person-cell">
@@ -287,6 +296,14 @@
                       </div>
                     </td>
                     <td>
+                      <span
+                        class="responsable-text"
+                        [class.unassigned]="s.responsable === 'Sin asignar'"
+                      >
+                        {{ s.responsable }}
+                      </span>
+                    </td>
+                    <td>
                       <div class="center-cell">
                         <span class="sla-badge" [ngClass]="'sla-' + sla.nivel">
                           {{ sla.texto }}
@@ -299,13 +316,25 @@
                       </div>
                     </td>
                     <td class="text-right">
-                      <button
-                        type="button"
-                        class="table-action-btn"
-                        (click)="abrirDetalle(s)"
-                      >
-                        Responder
-                      </button>
+                      <div class="table-actions-group">
+                        <button
+                          type="button"
+                          class="table-status-btn"
+                          [matMenuTriggerFor]="estadoMenu"
+                          [matMenuTriggerData]="{ solicitud: s }"
+                          title="Cambiar estado"
+                        >
+                          Estado
+                          <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                        <button
+                          type="button"
+                          class="table-action-btn"
+                          (click)="abrirDetalle(s)"
+                        >
+                          Ver Ficha
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 }
@@ -345,10 +374,10 @@
             <table class="modern-table">
               <thead>
                 <tr>
-                  <th>ID / CANAL</th>
+                  <th>ID</th>
                   <th>CANDIDATO</th>
                   <th>PERFIL / EXPERIENCIA</th>
-                  <th>ARCHIVO CV</th>
+                  <th>RESPONSABLE</th>
                   <th>TIEMPO RESTANTE</th>
                   <th>ESTADO</th>
                   <th class="text-right">ACCIÓN</th>
@@ -360,7 +389,6 @@
                   <tr>
                     <td>
                       <div class="mono-id">{{ s.id }}</div>
-                      <div class="cell-sub">{{ s.canal }}</div>
                     </td>
                     <td>
                       <div class="person-cell">
@@ -382,16 +410,12 @@
                       }
                     </td>
                     <td>
-                      <div class="center-cell">
-                        @if (s.cv) {
-                          <span class="file-chip">
-                            <i class="fa-solid fa-file-pdf"></i>
-                            {{ s.cv.archivo }}
-                          </span>
-                        } @else {
-                          <span class="cell-sub">Sin adjunto</span>
-                        }
-                      </div>
+                      <span
+                        class="responsable-text"
+                        [class.unassigned]="s.responsable === 'Sin asignar'"
+                      >
+                        {{ s.responsable }}
+                      </span>
                     </td>
                     <td>
                       <div class="center-cell">
@@ -406,13 +430,25 @@
                       </div>
                     </td>
                     <td class="text-right">
-                      <button
-                        type="button"
-                        class="table-action-btn"
-                        (click)="abrirDetalle(s)"
-                      >
-                        Abrir Ficha y CV
-                      </button>
+                      <div class="table-actions-group">
+                        <button
+                          type="button"
+                          class="table-status-btn"
+                          [matMenuTriggerFor]="estadoMenu"
+                          [matMenuTriggerData]="{ solicitud: s }"
+                          title="Cambiar estado"
+                        >
+                          Estado
+                          <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                        <button
+                          type="button"
+                          class="table-action-btn"
+                          (click)="abrirDetalle(s)"
+                        >
+                          Abrir Ficha y CV
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 }
@@ -440,4 +476,18 @@
       </mat-tab>
     </mat-tab-group>
   </div>
+
+  <mat-menu #estadoMenu="matMenu">
+    <ng-template matMenuContent let-sol="solicitud">
+      @for (est of estados; track est) {
+        <button
+          mat-menu-item
+          (click)="cambiarEstado(sol, est)"
+          [disabled]="sol.estado === est"
+        >
+          <span>{{ est }}</span>
+        </button>
+      }
+    </ng-template>
+  </mat-menu>
 </div>

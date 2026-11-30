@@ -15,10 +15,11 @@ import {
 } from '@angular/material/dialog';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
 import { EstadoSolicitud, Solicitud } from '../../../models/solicitud';
 import { SolicitudesService } from '../../../services/solicitudes/solicitudes.service';
+import { UserService } from '../../../services/user/userService';
+import { ToastService } from '../../../services/toast/toast.service';
 import { getInitials, getSlaBadgeInfo, SlaBadgeInfo } from '../utils/sla.utils';
 
 @Component({
@@ -30,7 +31,6 @@ import { getInitials, getSlaBadgeInfo, SlaBadgeInfo } from '../utils/sla.utils';
     MatDialogModule,
     MatSelectModule,
     MatFormFieldModule,
-    MatSnackBarModule,
   ],
   templateUrl: './solicitud-detalle-dialog.html',
   styleUrl: './solicitud-detalle-dialog.css',
@@ -38,58 +38,121 @@ import { getInitials, getSlaBadgeInfo, SlaBadgeInfo } from '../utils/sla.utils';
 })
 export class SolicitudDetalleDialog implements OnInit, OnDestroy {
   solicitud: Solicitud;
-  respuestaTexto = '';
   estadoSeleccionado: EstadoSolicitud;
-  responsableSeleccionado: string;
+  responsableSeleccionadoId: number | null;
 
-  pdfSafeUrl: SafeResourceUrl | null = null;
-  private generatedBlobUrl: string | null = null;
+  adjuntoSafeUrl: SafeResourceUrl | null = null;
+  adjuntoIsPdf = false;
+  adjuntoIsImage = false;
+  isLoadingAdjunto = false;
+  private adjuntoBlobUrl: string | null = null;
 
   readonly estados: EstadoSolicitud[] = [
     'Nuevo',
     'En revisión',
     'Respondido',
-    'Cerrado',
   ];
 
-  readonly responsables = [
-    'Yamile (Operaciones)',
-    'Nicolás (Formación)',
-    'Isamar (Talento Humano)',
-    'Jaime / Kevin (Admin)',
-  ];
+  responsablesLista: { id: number; label: string }[] = [];
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: { solicitud: Solicitud },
     private dialogRef: MatDialogRef<SolicitudDetalleDialog>,
     private solicitudesService: SolicitudesService,
+    private userService: UserService,
     private sanitizer: DomSanitizer,
-    private snackBar: MatSnackBar
+    private toast: ToastService
   ) {
     this.solicitud = structuredClone(data.solicitud);
     this.estadoSeleccionado = this.solicitud.estado;
-    this.responsableSeleccionado = this.solicitud.responsable;
+    this.responsableSeleccionadoId = this.solicitud.responsableId ?? null;
   }
 
   ngOnInit(): void {
-    if (this.solicitud.categoria === 'CV' && this.solicitud.cv) {
-      if (this.solicitud.cv.pdfUrl) {
-        this.pdfSafeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(
-          this.solicitud.cv.pdfUrl
-        );
-      } else {
-        this.generatedBlobUrl = this.crearPdfMockUrl(this.solicitud);
-        this.pdfSafeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(
-          this.generatedBlobUrl
-        );
-      }
+    this.cargarResponsables();
+    if (this.solicitud.backendId) {
+      this.solicitudesService.cargarDetalle(this.solicitud.backendId).subscribe((detalle) => {
+        if (detalle) {
+          this.solicitud = detalle;
+          this.estadoSeleccionado = detalle.estado;
+          this.responsableSeleccionadoId = detalle.responsableId ?? null;
+        }
+        this.cargarPreviewAdjunto();
+      });
+    } else {
+      this.cargarPreviewAdjunto();
     }
   }
 
+  private cargarResponsables(): void {
+    this.userService.getUsers(1, 200).subscribe({
+      next: (res: any) => {
+        const rows = Array.isArray(res) ? res : (res?.data ?? []);
+        this.responsablesLista = rows
+          .filter((u: any) => u && u.id)
+          .map((u: any) => ({
+            id: Number(u.id),
+            label: `${u.name || u.nombre || ''} ${u.surname || u.apellido || ''}`.trim() || u.email,
+          }));
+      },
+      error: () => {
+        this.responsablesLista = [];
+      },
+    });
+  }
+
   ngOnDestroy(): void {
-    if (this.generatedBlobUrl) {
-      URL.revokeObjectURL(this.generatedBlobUrl);
+    if (this.adjuntoBlobUrl) {
+      URL.revokeObjectURL(this.adjuntoBlobUrl);
     }
+  }
+
+  private cargarPreviewAdjunto(): void {
+    const adjunto = this.solicitud.adjuntos?.[0];
+    if (!adjunto || this.adjuntoBlobUrl) return;
+
+    this.isLoadingAdjunto = true;
+    const mime = (adjunto.mime || '').toLowerCase();
+    this.adjuntoIsPdf = mime.includes('pdf');
+    this.adjuntoIsImage = mime.startsWith('image/');
+
+    this.solicitudesService.descargarAdjuntoBlob(adjunto.id).subscribe({
+      next: (blob) => {
+        this.adjuntoBlobUrl = URL.createObjectURL(blob);
+        this.adjuntoSafeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.adjuntoBlobUrl);
+        this.isLoadingAdjunto = false;
+      },
+      error: () => {
+        this.isLoadingAdjunto = false;
+      },
+    });
+  }
+
+  descargarAdjunto(): void {
+    const adjunto = this.solicitud.adjuntos?.[0];
+    if (!adjunto) return;
+
+    const triggerDownload = (url: string) => {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = adjunto.nombre_original || 'adjunto';
+      a.click();
+    };
+
+    if (this.adjuntoBlobUrl) {
+      triggerDownload(this.adjuntoBlobUrl);
+      return;
+    }
+
+    this.solicitudesService.descargarAdjuntoBlob(adjunto.id).subscribe({
+      next: (blob) => {
+        this.adjuntoBlobUrl = URL.createObjectURL(blob);
+        triggerDownload(this.adjuntoBlobUrl);
+      },
+      error: () => {
+        this.toast.error('No se pudo descargar el adjunto.');
+      },
+    });
   }
 
   get sla(): SlaBadgeInfo {
@@ -106,110 +169,53 @@ export class SolicitudDetalleDialog implements OnInit, OnDestroy {
   get tituloModal(): string {
     if (this.solicitud.categoria === 'CV') return 'Ficha de Postulante y CV';
     if (this.solicitud.categoria === 'FORMACION') {
-      return 'Bandeja de Formación · Responder Consulta';
+      return 'Ficha de Formación';
     }
     return 'Ficha CRM · Cliente / Lead';
   }
 
-  onEstadoChange(nuevoEstado: EstadoSolicitud): void {
-    this.estadoSeleccionado = nuevoEstado;
-    this.solicitud.estado = nuevoEstado;
-    this.solicitudesService.updateEstado(this.solicitud.id, nuevoEstado);
-    this.snackBar.open(`Estado actualizado a "${nuevoEstado}"`, 'OK', {
-      duration: 2200,
-    });
-  }
-
-  onResponsableChange(nuevoResponsable: string): void {
-    this.responsableSeleccionado = nuevoResponsable;
-    this.solicitud.responsable = nuevoResponsable;
-    this.solicitudesService.updateResponsable(
-      this.solicitud.id,
-      nuevoResponsable
-    );
-    this.snackBar.open(`Asignado a ${nuevoResponsable}`, 'OK', {
-      duration: 2200,
-    });
-  }
-
-  enviarRespuesta(): void {
-    const texto = this.respuestaTexto.trim();
-    if (!texto) {
-      this.snackBar.open('Escribe una respuesta antes de enviar.', 'Cerrar', {
-        duration: 2200,
-      });
-      return;
+  get linkedinSeguro(): string | null {
+    const raw = this.solicitud.datosExtra?.linkedin;
+    if (!raw || typeof raw !== 'string') return null;
+    try {
+      const url = new URL(raw);
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+    } catch {
+      return null;
     }
-
-    this.solicitudesService.registrarRespuesta(
-      this.solicitud.id,
-      texto,
-      this.solicitud.remitente
-    );
-    this.snackBar.open(
-      `Respuesta enviada desde ${this.solicitud.remitente}`,
-      'OK',
-      { duration: 2800 }
-    );
-    this.dialogRef.close(true);
   }
 
-  marcarAtendido(): void {
-    this.onEstadoChange('Respondido');
-    this.dialogRef.close(true);
+  get tieneAdjunto(): boolean {
+    return (this.solicitud.adjuntos?.length ?? 0) > 0;
+  }
+
+  copiarCorreo(): void {
+    navigator.clipboard?.writeText(this.solicitud.email);
+    this.toast.info(`Correo copiado: ${this.solicitud.email}`);
+  }
+
+  onResponsableChange(nuevoResponsableId: number | null): void {
+    const previo = this.solicitud.responsableId ?? null;
+    this.responsableSeleccionadoId = nuevoResponsableId;
+    this.solicitudesService.updateResponsable(this.solicitud, nuevoResponsableId).subscribe({
+      next: (updated) => {
+        this.solicitud = updated;
+        this.responsableSeleccionadoId = updated.responsableId ?? null;
+        this.toast.success(
+          updated.responsableId ? `Asignado a ${updated.responsable}` : 'Responsable desasignado'
+        );
+      },
+      error: (err) => {
+        this.responsableSeleccionadoId = previo;
+        const msg = err?.status === 403
+          ? 'No tienes permisos para asignar responsable.'
+          : 'No se pudo actualizar el responsable.';
+        this.toast.error(msg);
+      },
+    });
   }
 
   cerrar(): void {
     this.dialogRef.close();
-  }
-
-  /**
-   * Genera un PDF 1.4 válido en memoria para previsualizar el CV en el visor
-   * mientras no exista un archivo real servido desde el backend.
-   */
-  private crearPdfMockUrl(sol: Solicitud): string {
-    const clean = (s: string) =>
-      s
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[()\\]/g, '');
-
-    const lines = [
-      `CURRICULUM VITAE - ${clean(sol.nombre)}`,
-      `ID Solicitud: ${clean(sol.id)}`,
-      `Correo: ${clean(sol.email)}`,
-      `Telefono: ${clean(sol.telefono ?? 'No registrado')}`,
-      `Archivo: ${clean(sol.cv?.archivo ?? 'CV.pdf')}`,
-      `Perfil: ${clean(sol.cv?.profesion ?? '')}`,
-      `Experiencia: ${clean(sol.cv?.experiencia ?? '')}`,
-      `Disponibilidad: ${clean(sol.cv?.disponibilidad ?? '')}`,
-    ];
-
-    const textOps = lines
-      .map(
-        (line, idx) =>
-          `BT /F1 ${idx === 0 ? 15 : 11} Tf 50 ${750 - idx * 24} Td (${line}) Tj ET`
-      )
-      .join('\n');
-
-    const streamLength = textOps.length;
-    const pdf = [
-      '%PDF-1.4',
-      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
-      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
-      '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj',
-      `4 0 obj << /Length ${streamLength} >> stream\n${textOps}\nendstream endobj`,
-      '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
-      'xref',
-      '0 6',
-      '0000000000 65535 f ',
-      'trailer << /Size 6 /Root 1 0 R >>',
-      'startxref',
-      '0',
-      '%%EOF',
-    ].join('\n');
-
-    const blob = new Blob([pdf], { type: 'application/pdf' });
-    return URL.createObjectURL(blob);
   }
 }

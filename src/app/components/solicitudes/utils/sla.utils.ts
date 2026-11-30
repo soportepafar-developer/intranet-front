@@ -7,13 +7,13 @@ export interface SlaBadgeInfo {
 
 /**
  * Calcula el estado visual del semáforo SLA para una solicitud.
- * - Respondido / Cerrado: se detiene el contador ('atendido').
+ * - Respondido: se detiene el contador ('atendido').
  * - <= 0h: vencido ('rojo').
  * - <= 8h: por vencer ('amarillo').
  * - > 8h: en tiempo ('verde').
  */
 export function getSlaBadgeInfo(sol: Solicitud): SlaBadgeInfo {
-  if (sol.estado === 'Respondido' || sol.estado === 'Cerrado') {
+  if (sol.estado === 'Respondido' || sol.slaHorasRestantes === null) {
     return { nivel: 'atendido', texto: 'Atendido' };
   }
   if (sol.slaHorasRestantes <= 0) {
@@ -87,7 +87,7 @@ export function exportSolicitudesToCsv(
       s.tipo,
       s.responsable,
       s.slaLimiteDias,
-      s.slaHorasRestantes,
+      s.slaHorasRestantes ?? '',
       s.estado,
       s.fechaRecepcion,
     ]

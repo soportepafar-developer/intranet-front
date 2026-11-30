@@ -25,11 +25,26 @@
 
   <!-- CUERPO DEL MODAL -->
   <div class="dialog-body">
+    @if (solicitud.correoEnviado === false) {
+      <div class="smtp-warning-box">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>
+          El mensaje se registró correctamente, pero falló el envío automático de correo.
+          @if (solicitud.errorEnvio) { ({{ solicitud.errorEnvio }}) }
+        </span>
+      </div>
+    }
+
     <!-- DATOS DE CONTACTO -->
     <section class="info-grid">
       <div class="info-item">
         <span class="info-label">Correo</span>
-        <span class="info-value">{{ solicitud.email }}</span>
+        <div class="info-value-row">
+          <span class="info-value">{{ solicitud.email }}</span>
+          <button type="button" class="copy-inline-btn" (click)="copiarCorreo()" title="Copiar correo">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
       </div>
       <div class="info-item">
         <span class="info-label">Teléfono</span>
@@ -37,141 +52,101 @@
       </div>
       <div class="info-item">
         <span class="info-label">Clasificación</span>
-        <span
-          class="badge-tipo"
-          [class.badge-lead]="solicitud.cliente === 'Lead / Prospecto'"
-          [class.badge-existente]="solicitud.cliente === 'Cliente Existente'"
-        >
-          {{ solicitud.cliente }}
-        </span>
+        <span class="info-value">{{ solicitud.cliente }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Origen</span>
+        <span class="info-value">{{ solicitud.remitente }} · {{ solicitud.tipo }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Fecha de recepción</span>
+        <span class="info-value">{{ solicitud.fechaRecepcion || 'No disponible' }}</span>
       </div>
       <div class="info-item">
         <span class="info-label">Plazo máximo</span>
-        <span class="info-value">{{ solicitud.slaLimiteDias }} días ({{ solicitud.fechaRecepcion }})</span>
+        <span class="info-value">{{ solicitud.slaLimiteDias }} días</span>
       </div>
     </section>
 
-    <!-- REQUERIMIENTO Y ACUSE NIVEL 1 -->
-    <section class="block-section">
-      <h3>Requerimiento recibido</h3>
-      <div class="message-box">{{ solicitud.mensaje }}</div>
-    </section>
+    <!-- REQUERIMIENTO RECIBIDO -->
+    @if (solicitud.mensaje) {
+      <section class="block-section">
+        <h3>Requerimiento recibido</h3>
+        <div class="message-box">{{ solicitud.mensaje }}</div>
+      </section>
+    }
 
-    <section class="block-section">
-      <h3 class="success-title">
-        <i class="fa-solid fa-circle-check"></i>
-        Respuesta automática Nivel 1 enviada
-      </h3>
-      <div class="auto-reply-box">{{ solicitud.autoRespuesta }}</div>
-    </section>
-
-    <!-- SECCIÓN ESPECÍFICA DE CV: FICHA + PREVISUALIZACIÓN PDF -->
-    @if (solicitud.categoria === 'CV' && solicitud.cv) {
+    <!-- SECCIÓN ESPECÍFICA DE CV / ADJUNTO -->
+    @if (solicitud.categoria === 'CV' || tieneAdjunto) {
       <section class="block-section">
         <div class="section-row">
-          <h3>Currículum Vitae adjunto</h3>
-          <span class="file-chip">
-            <i class="fa-solid fa-file-pdf"></i>
-            {{ solicitud.cv.archivo }}
-          </span>
+          <h3>Currículum / Archivo adjunto</h3>
+          @if (tieneAdjunto) {
+            <button type="button" class="secondary-btn download-link" (click)="descargarAdjunto()">
+              <i class="fa-solid fa-download"></i>
+              Descargar {{ solicitud.adjuntos?.[0]?.nombre_original || 'adjunto' }}
+            </button>
+          }
         </div>
 
         <div class="cv-summary">
-          <div><strong>Perfil profesional:</strong> {{ solicitud.cv.profesion }}</div>
-          <div><strong>Experiencia:</strong> {{ solicitud.cv.experiencia }}</div>
-          <div><strong>Disponibilidad:</strong> {{ solicitud.cv.disponibilidad }}</div>
+          @if (solicitud.datosExtra?.puesto || solicitud.cv?.profesion) {
+            <div><strong>Puesto / Perfil:</strong> {{ solicitud.datosExtra?.puesto || solicitud.cv?.profesion }}</div>
+          }
+          @if (linkedinSeguro) {
+            <div>
+              <strong>LinkedIn:</strong>
+              <a [href]="linkedinSeguro" target="_blank" rel="noopener noreferrer" class="external-link">
+                {{ linkedinSeguro }}
+              </a>
+            </div>
+          }
+          @if (!tieneAdjunto) {
+            <div class="muted-note">Sin archivo adjunto en esta solicitud.</div>
+          }
         </div>
 
-        @if (pdfSafeUrl) {
+        @if (isLoadingAdjunto) {
+          <div class="empty-history">Cargando vista previa del archivo...</div>
+        } @else if (adjuntoSafeUrl && adjuntoIsPdf) {
           <div class="pdf-viewer-wrapper">
-            <iframe
-              [src]="pdfSafeUrl"
-              title="Previsualización de CV"
-              class="pdf-frame"
-            ></iframe>
+            <iframe [src]="adjuntoSafeUrl" title="Vista previa del CV" class="pdf-frame"></iframe>
+          </div>
+        } @else if (adjuntoSafeUrl && adjuntoIsImage) {
+          <div class="pdf-viewer-wrapper">
+            <img [src]="adjuntoSafeUrl" alt="Adjunto" style="max-width: 100%; display: block; margin: 0 auto;" />
           </div>
         }
       </section>
     }
 
-    <!-- SECCIÓN ESPECÍFICA DE CLIENTE: HISTORIAL COMPLETO -->
-    @if (solicitud.categoria === 'CLIENTE') {
+    <!-- HISTORIAL DE INTERACCIONES -->
+    @if (solicitud.historialPrevio.length > 0) {
       <section class="block-section">
-        <h3>Historial de interacciones previas</h3>
-        @if (solicitud.historialPrevio.length > 0) {
-          <div class="timeline">
-            @for (item of solicitud.historialPrevio; track $index) {
-              <div class="timeline-item">
-                <div class="timeline-date">{{ item.fecha }}</div>
-                <div class="timeline-detail">{{ item.detalle }}</div>
-              </div>
-            }
-          </div>
-        } @else {
-          <div class="empty-history">
-            Sin interacciones previas registradas (primer contacto).
-          </div>
-        }
+        <h3>Historial de seguimiento</h3>
+        <div class="timeline">
+          @for (item of solicitud.historialPrevio; track $index) {
+            <div class="timeline-item">
+              <div class="timeline-date">{{ item.fecha }}</div>
+              <div class="timeline-detail">{{ item.detalle }}</div>
+            </div>
+          }
+        </div>
       </section>
     }
-
-    <!-- REDACCIÓN DE RESPUESTA OFICIAL (ESPECIALMENTE FORMACIÓN / TAMBIÉN DISPONIBLE PARA TODOS) -->
-    <section class="block-section reply-section">
-      <div class="section-row">
-        <h3>
-          @if (solicitud.categoria === 'FORMACION') {
-            Responder consulta de Formación
-          } @else if (solicitud.categoria === 'CV') {
-            Enviar respuesta / citación a candidato
-          } @else {
-            Registrar respuesta o seguimiento
-          }
-        </h3>
-        <code class="sender-code">Desde: {{ solicitud.remitente }}</code>
-      </div>
-
-      <textarea
-        [(ngModel)]="respuestaTexto"
-        rows="3"
-        placeholder="Escribe la respuesta oficial (al enviar se marcará como Atendido y se detendrá el contador)..."
-      ></textarea>
-
-      <div class="reply-actions">
-        @if (solicitud.estado !== 'Respondido' && solicitud.estado !== 'Cerrado') {
-          <button type="button" class="secondary-btn" (click)="marcarAtendido()">
-            Marcar como Atendido
-          </button>
-        }
-        <button type="button" class="primary-btn" (click)="enviarRespuesta()">
-          <i class="fa-solid fa-paper-plane"></i>
-          Enviar Respuesta Oficial
-        </button>
-      </div>
-    </section>
   </div>
 
-  <!-- FOOTER CON ESTADO Y RESPONSABLE -->
+  <!-- FOOTER CON RESPONSABLE -->
   <footer class="dialog-footer">
-    <div class="footer-control">
-      <label>Estado:</label>
-      <select
-        [ngModel]="estadoSeleccionado"
-        (ngModelChange)="onEstadoChange($event)"
-      >
-        @for (est of estados; track est) {
-          <option [value]="est">{{ est }}</option>
-        }
-      </select>
-    </div>
-
     <div class="footer-control">
       <label>Responsable:</label>
       <select
-        [ngModel]="responsableSeleccionado"
+        [ngModel]="responsableSeleccionadoId"
         (ngModelChange)="onResponsableChange($event)"
       >
-        @for (resp of responsables; track resp) {
-          <option [value]="resp">{{ resp }}</option>
+        <option [ngValue]="null">Sin asignar</option>
+        @for (resp of responsablesLista; track resp.id) {
+          <option [ngValue]="resp.id">{{ resp.label }}</option>
         }
       </select>
     </div>
