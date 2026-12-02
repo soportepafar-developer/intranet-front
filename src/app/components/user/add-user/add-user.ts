@@ -154,8 +154,11 @@ export class AddUser implements OnInit {
       name: this.userData.nombre,
       surname: this.userData.apellido,
       roles,
-      role: roles[0] // Enviamos ambos por compatibilidad con el endpoint de registro
     };
+
+    if (!this.modoEdicion) {
+      apiData.role = roles[0]; // Compatibilidad con el endpoint de registro
+    }
 
     // Validar contraseñas si se ingresó algo
     if (this.userData.nuevaPassword || !this.modoEdicion) {
@@ -176,20 +179,28 @@ export class AddUser implements OnInit {
     }
 
     if (this.modoEdicion && this.userId) {
-      this.userService.updateUser(this.userId, apiData).subscribe(() => {
-        this.showSuccessModal = true;
-      }, (error) => {
-        console.error('Error actualizando usuario', error);
+      this.userService.updateUser(this.userId, apiData).subscribe({
+        next: () => {
+          this.showSuccessModal = true;
+        },
+        error: (error) => {
+          console.error('Error actualizando usuario', error);
+          this.toast.error(error?.error?.message || 'Error al actualizar el usuario en el servidor.');
+        },
       });
     } else {
       // Al crear, siempre forzamos cambio si se puso una contraseña o usamos la temporal
       apiData.password = this.userData.nuevaPassword || 'TemporaryPassword123!';
       apiData.mustChangePassword = true;
 
-      this.authService.register(apiData).subscribe(() => {
-        this.showSuccessModal = true;
-      }, (error) => {
-        console.error('Error creando usuario', error);
+      this.authService.register(apiData).subscribe({
+        next: () => {
+          this.showSuccessModal = true;
+        },
+        error: (error) => {
+          console.error('Error creando usuario', error);
+          this.toast.error(error?.error?.message || 'Error al crear el usuario en el servidor.');
+        },
       });
     }
   }

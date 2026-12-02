@@ -85,7 +85,10 @@
       <div class="search-box">
         <i class="fa-solid fa-magnifying-glass"></i>
         <input
+          id="solicitudesSearch"
+          name="searchTerm"
           type="text"
+          autocomplete="off"
           [(ngModel)]="searchTerm"
           (ngModelChange)="onSearchChange()"
           placeholder="Buscar por nombre, correo o ID..."
@@ -214,10 +217,12 @@
                         </button>
                         <button
                           type="button"
-                          class="table-action-btn"
+                          class="table-action-btn icon-only"
                           (click)="abrirDetalle(s)"
+                          title="Ver ficha"
+                          aria-label="Ver ficha"
                         >
-                          Ver Ficha
+                          <i class="fa-solid fa-eye"></i>
                         </button>
                       </div>
                     </td>
@@ -329,10 +334,12 @@
                         </button>
                         <button
                           type="button"
-                          class="table-action-btn"
+                          class="table-action-btn icon-only"
                           (click)="abrirDetalle(s)"
+                          title="Ver ficha"
+                          aria-label="Ver ficha"
                         >
-                          Ver Ficha
+                          <i class="fa-solid fa-eye"></i>
                         </button>
                       </div>
                     </td>
@@ -443,10 +450,12 @@
                         </button>
                         <button
                           type="button"
-                          class="table-action-btn"
+                          class="table-action-btn icon-only"
                           (click)="abrirDetalle(s)"
+                          title="Abrir ficha y CV"
+                          aria-label="Abrir ficha y CV"
                         >
-                          Abrir Ficha y CV
+                          <i class="fa-solid fa-eye"></i>
                         </button>
                       </div>
                     </td>

@@ -1,19 +1,21 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth/authService';
 import { User } from '../../models/user';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule, TitleCasePipe],
+  imports: [CommonModule, FormsModule, TitleCasePipe, RouterLink],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './profile.css',
 })
 export class Profile implements OnInit{
   public user: User | null = null;
+  public userRoles: string[] = [];
   public tempUser: Partial<User> = {};
   public modoEdicion: boolean = false;
   public mensajeEstado: string = '';
@@ -42,13 +44,15 @@ export class Profile implements OnInit{
   cargarDatosUsuario(): void {
     this.authService.getMe().subscribe(
       (userData: any) => {
+        this.userRoles = Array.isArray(userData.roles) ? userData.roles : [];
         this.user = {
           ...userData,
           nombre: userData.name,
           apellido: userData.surname,
-          role: (userData.roles?.includes('ROLE_SUPER_ADMIN') || userData.roles?.includes('SUPER_ADMIN')) ? 'superadmin' 
-                : (userData.roles?.includes('ROLE_ADMIN') || userData.roles?.includes('ADMIN')) ? 'admin' 
-                : (userData.roles?.includes('ROLE_LOGISTICS') || userData.roles?.includes('LOGISTICS')) ? 'logistics'
+          role: (this.userRoles.includes('ROLE_SUPER_ADMIN') || this.userRoles.includes('SUPER_ADMIN')) ? 'superadmin' 
+                : (this.userRoles.includes('ROLE_ADMIN') || this.userRoles.includes('ADMIN')) ? 'admin' 
+                : (this.userRoles.includes('ROLE_LOGISTICS') || this.userRoles.includes('LOGISTICS')) ? 'logistics'
+                : (this.userRoles.includes('ROLE_SOLICITUDES') || this.userRoles.includes('SOLICITUDES')) ? 'solicitudes'
                 : 'regular'
         };
         this.tempUser = { ...this.user }; 
@@ -62,6 +66,37 @@ export class Profile implements OnInit{
         this.errorCarga = true;
       }
     );
+  }
+
+  hasAccess(module: 'inventory' | 'solicitudes' | 'users'): boolean {
+    const isAdminOrSuper =
+      this.user?.role === 'superadmin' ||
+      this.user?.role === 'admin' ||
+      this.userRoles.includes('ROLE_SUPER_ADMIN') ||
+      this.userRoles.includes('SUPER_ADMIN') ||
+      this.userRoles.includes('ROLE_ADMIN') ||
+      this.userRoles.includes('ADMIN');
+
+    if (module === 'users') {
+      return isAdminOrSuper;
+    }
+    if (module === 'inventory') {
+      return (
+        isAdminOrSuper ||
+        this.user?.role === 'logistics' ||
+        this.userRoles.includes('ROLE_LOGISTICS') ||
+        this.userRoles.includes('LOGISTICS')
+      );
+    }
+    if (module === 'solicitudes') {
+      return (
+        isAdminOrSuper ||
+        this.user?.role === 'solicitudes' ||
+        this.userRoles.includes('ROLE_SOLICITUDES') ||
+        this.userRoles.includes('SOLICITUDES')
+      );
+    }
+    return false;
   }
 
   activarEdicion(): void {

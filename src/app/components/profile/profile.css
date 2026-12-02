@@ -51,6 +51,11 @@
   padding: 2.5rem;
 }
 
+.profile-main-card.compact {
+  max-width: 440px;
+  min-height: auto;
+}
+
 .loading-state, .error-state {
   display: flex;
   flex-direction: column;
@@ -78,6 +83,11 @@
   align-items: start;
 }
 
+.profile-layout.view-only {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
 /* Sidebar Estilos */
 .profile-sidebar {
   display: flex;
@@ -86,6 +96,11 @@
   text-align: center;
   border-right: 1px solid #f1f5f9;
   padding-right: 3rem;
+}
+
+.profile-layout.view-only .profile-sidebar {
+  border-right: none;
+  padding-right: 0;
 }
 
 .avatar-container {
@@ -192,35 +207,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.35rem 0.85rem;
-  border-radius: 20px;
+  padding: 0.3rem 0.8rem;
+  border-radius: var(--radius-full);
   font-weight: 600;
   font-size: 0.76rem;
   white-space: nowrap;
-}
-
-.role-chip.superadmin {
-  background: rgba(168, 85, 247, 0.12);
-  color: #9333ea;
-  border: 1px solid rgba(168, 85, 247, 0.25);
-}
-
-.role-chip.admin {
-  background: var(--primary-light, #eef2ff);
-  color: var(--primary-color, #3240a5);
-  border: 1px solid rgba(50, 64, 165, 0.2);
-}
-
-.role-chip.regular {
-  background: rgba(16, 185, 129, 0.1);
-  color: #059669;
-  border: 1px solid rgba(16, 185, 129, 0.2);
-}
-
-.role-chip.logistics {
-  background: rgba(14, 165, 233, 0.1);
-  color: #0284c7;
-  border: 1px solid rgba(14, 165, 233, 0.2);
+  background: var(--primary-light);
+  color: var(--primary-color);
+  border: 1px solid var(--border-color);
 }
 
 /* Status Pill */
@@ -377,7 +371,7 @@
   width: 100%;
 }
 
-.input-with-icon i {
+.input-with-icon > i {
   position: absolute;
   left: 1rem;
   color: #94a3b8;
@@ -534,6 +528,127 @@
   transform: none;
 }
 
+/* Vista de resumen sin redundancia */
+.modules-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.875rem;
+}
+
+.module-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.95rem 1.1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.2s ease;
+}
+
+.module-card:hover {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+.module-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #eef2ff;
+  color: #1e3a8a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.module-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.module-title {
+  font-size: 0.925rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.module-desc {
+  font-size: 0.78rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.module-arrow {
+  color: #94a3b8;
+  font-size: 0.8rem;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.module-card:hover .module-arrow {
+  transform: translateX(3px);
+  color: #1e3a8a;
+}
+
+.security-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.15rem 1.25rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.security-banner-info {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.security-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #1e3a8a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.security-banner-info strong {
+  display: block;
+  font-size: 0.925rem;
+  color: #1e293b;
+  margin-bottom: 0.15rem;
+}
+
+.security-banner-info p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.security-banner .btn {
+  flex-shrink: 0;
+}
+
 /* Responsividad */
 @media (max-width: 1024px) {
   .profile-layout {
@@ -558,8 +673,14 @@
     padding: 1.25rem;
   }
 
-  .info-grid {
+  .info-grid,
+  .modules-grid {
     grid-template-columns: 1fr;
+  }
+
+  .security-banner {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .form-grid {
