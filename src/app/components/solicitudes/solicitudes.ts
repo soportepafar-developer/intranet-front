@@ -58,11 +58,16 @@ export class Solicitudes implements OnInit, OnDestroy {
     alertasPlazo: 0,
   };
 
-  // Filtros
+  // Filtros y orden
   searchTerm = '';
   clienteClasificacionFilter = '';
   canalFilter = '';
+  estadoFilter = '';
+  plazoFilter = '';
   activeTabIndex = 0;
+  refreshing = false;
+  sortColumn: 'id' | 'sla' | 'estado' = 'id';
+  sortDirection: 'asc' | 'desc' = 'desc';
 
   // Paginación por pestaña
   readonly pageSizeOptions = [10, 25, 50];
@@ -76,6 +81,17 @@ export class Solicitudes implements OnInit, OnDestroy {
   readonly clasificacionOptions = [
     { label: 'Lead / Prospecto', value: 'Lead / Prospecto' },
     { label: 'Cliente Existente', value: 'Cliente Existente' },
+  ];
+
+  readonly estadoFilterOptions = [
+    { label: 'Nuevo', value: 'Nuevo' },
+    { label: 'En revisión', value: 'En revisión' },
+    { label: 'Respondido', value: 'Respondido' },
+  ];
+
+  readonly plazoFilterOptions = [
+    { label: 'Vencidas / Alerta', value: 'vencidas' },
+    { label: 'Sin asignar', value: 'sin_asignar' },
   ];
 
   readonly canalOptions = [
@@ -107,10 +123,87 @@ export class Solicitudes implements OnInit, OnDestroy {
     this.refreshSub?.unsubscribe();
   }
 
+  get hasActiveFilters(): boolean {
+    return Boolean(
+      this.searchTerm.trim() ||
+        this.clienteClasificacionFilter ||
+        this.canalFilter ||
+        this.estadoFilter ||
+        this.plazoFilter
+    );
+  }
+
+  limpiarFiltros(): void {
+    this.searchTerm = '';
+    this.clienteClasificacionFilter = '';
+    this.canalFilter = '';
+    this.estadoFilter = '';
+    this.plazoFilter = '';
+    this.onSearchChange();
+  }
+
+  recargarBandeja(): void {
+    if (this.refreshing) return;
+    this.refreshing = true;
+    this.solicitudesService.cargarDesdeApi().subscribe({
+      next: () => {
+        this.refreshing = false;
+        this.toast.success('Bandeja actualizada.');
+      },
+      error: () => {
+        this.refreshing = false;
+        this.toast.error('No se pudo actualizar la bandeja.');
+      },
+    });
+  }
+
+  toggleSort(col: 'id' | 'sla' | 'estado'): void {
+    if (this.sortColumn === col) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = col;
+      this.sortDirection = col === 'sla' ? 'asc' : 'desc';
+    }
+    this.onSearchChange();
+  }
+
+  private filtrarYOrdenar(
+    categoria: Solicitud['categoria'],
+    extraPredicate?: (s: Solicitud) => boolean
+  ): Solicitud[] {
+    const base = this.filtrarPorTexto(
+      this.allSolicitudes.filter((s) => s.categoria === categoria)
+    ).filter((s) => {
+      if (this.estadoFilter && s.estado !== this.estadoFilter) return false;
+      if (this.plazoFilter === 'vencidas') {
+        const nivel = this.getSla(s).nivel;
+        if (nivel !== 'rojo' && nivel !== 'amarillo') return false;
+      }
+      if (this.plazoFilter === 'sin_asignar' && s.responsable !== 'Sin asignar') {
+        return false;
+      }
+      return extraPredicate ? extraPredicate(s) : true;
+    });
+
+    const factor = this.sortDirection === 'asc' ? 1 : -1;
+    return [...base].sort((a, b) => {
+      if (this.sortColumn === 'sla') {
+        const ha = a.slaHorasRestantes ?? Number.MAX_SAFE_INTEGER;
+        const hb = b.slaHorasRestantes ?? Number.MAX_SAFE_INTEGER;
+        return (ha - hb) * factor;
+      }
+      if (this.sortColumn === 'estado') {
+        return a.estado.localeCompare(b.estado, 'es') * factor;
+      }
+      const na = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+      const nb = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+      return (na - nb) * factor;
+    });
+  }
+
   get clientesFiltrados(): Solicitud[] {
-    return this.filtrarPorTexto(
-      this.allSolicitudes.filter((s) => s.categoria === 'CLIENTE')
-    ).filter(
+    return this.filtrarYOrdenar(
+      'CLIENTE',
       (s) =>
         (!this.clienteClasificacionFilter ||
           s.cliente === this.clienteClasificacionFilter) &&
@@ -124,9 +217,7 @@ export class Solicitudes implements OnInit, OnDestroy {
   }
 
   get formacionFiltrada(): Solicitud[] {
-    return this.filtrarPorTexto(
-      this.allSolicitudes.filter((s) => s.categoria === 'FORMACION')
-    );
+    return this.filtrarYOrdenar('FORMACION');
   }
 
   get formacionPaginada(): Solicitud[] {
@@ -135,9 +226,7 @@ export class Solicitudes implements OnInit, OnDestroy {
   }
 
   get cvFiltrados(): Solicitud[] {
-    return this.filtrarPorTexto(
-      this.allSolicitudes.filter((s) => s.categoria === 'CV')
-    );
+    return this.filtrarYOrdenar('CV');
   }
 
   get cvPaginados(): Solicitud[] {
@@ -184,6 +273,34 @@ export class Solicitudes implements OnInit, OnDestroy {
 
   getInitials(nombre: string): string {
     return getInitials(nombre);
+  }
+
+  formatTipoAsunto(tipo: string): string {
+    if (!tipo) return 'General';
+    const map: Record<string, string> = {
+      productos_servicios: 'Productos / Servicios',
+      pedido: 'Pedido',
+      cotizacion: 'Cotización',
+      soporte: 'Soporte',
+    };
+    const key = tipo.trim().toLowerCase();
+    if (map[key]) return map[key];
+    return tipo
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  formatFechaCorta(fecha: string): string {
+    if (!fecha) return '';
+    const d = new Date(fecha);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+  }
+
+  getEstadoClass(estado: EstadoSolicitud): string {
+    if (estado === 'Nuevo') return 'estado-nuevo';
+    if (estado === 'En revisión') return 'estado-revision';
+    return 'estado-respondido';
   }
 
   exportarExcel(): void {

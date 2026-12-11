@@ -17,7 +17,10 @@ export class Profile implements OnInit{
   public user: User | null = null;
   public userRoles: string[] = [];
   public tempUser: Partial<User> = {};
-  public modoEdicion: boolean = false;
+  public editSection: 'none' | 'profile' | 'password' = 'none';
+  get modoEdicion(): boolean {
+    return this.editSection !== 'none';
+  }
   public mensajeEstado: string = '';
   public loading: boolean = true;
   public errorCarga: boolean = false;
@@ -99,17 +102,18 @@ export class Profile implements OnInit{
     return false;
   }
 
-  activarEdicion(): void {
-    this.modoEdicion = true;
+  activarEdicion(section: 'profile' | 'password' = 'profile'): void {
+    this.editSection = section;
     this.mensajeEstado = '';
     this.selectedFile = null;
     this.newPassword = '';
     this.confirmPassword = '';
     this.currentPassword = '';
+    this.passwordError = '';
   }
 
   cancelarEdicion(): void {
-    this.modoEdicion = false;
+    this.editSection = 'none';
     this.tempUser = { ...this.user! };
     this.mensajeEstado = '';
     this.previewImageUrl = this.user?.foto || null; 
@@ -154,7 +158,7 @@ export class Profile implements OnInit{
             apellido: updatedUser.apellido || (updatedUser as any).surname,
             role: this.user?.role || 'regular'
           };
-          this.modoEdicion = false;
+          this.editSection = 'none';
           this.mensajeEstado = 'Perfil actualizado con éxito.';
           this.selectedFile = null;
         },

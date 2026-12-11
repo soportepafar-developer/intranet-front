@@ -8,6 +8,16 @@
     </div>
 
     <div class="header-actions">
+      <button
+        type="button"
+        class="secondary-action-btn"
+        (click)="recargarBandeja()"
+        [disabled]="refreshing"
+        title="Actualizar bandeja"
+      >
+        <i class="fa-solid fa-rotate-right" [class.fa-spin]="refreshing"></i>
+        <span>Actualizar</span>
+      </button>
       <button type="button" class="primary-action-btn" (click)="exportarExcel()">
         <i class="fa-solid fa-file-excel"></i>
         <span>Exportar Excel</span>
@@ -24,10 +34,16 @@
           <div class="kpi-value">{{ kpis.total }}</div>
           <span class="kpi-sub">
             @if (kpis.alertasPlazo > 0) {
-              <span class="alert-pill">
+              <button
+                type="button"
+                class="alert-pill alert-pill-btn"
+                [class.active]="plazoFilter === 'vencidas'"
+                (click)="plazoFilter = plazoFilter === 'vencidas' ? '' : 'vencidas'; onSearchChange()"
+                title="Filtrar solicitudes con alerta de plazo"
+              >
                 <i class="fa-solid fa-triangle-exclamation"></i>
                 {{ kpis.alertasPlazo }} alerta(s) de plazo
-              </span>
+              </button>
             } @else {
               Sin alertas críticas
             }
@@ -39,7 +55,7 @@
       </div>
     </mat-card>
 
-    <mat-card class="kpi-card">
+    <mat-card class="kpi-card kpi-card-clickable" [class.kpi-active]="activeTabIndex === 0" (click)="activeTabIndex = 0">
       <div class="kpi-content">
         <div>
           <span class="kpi-label">Clientes (Lead)</span>
@@ -52,7 +68,7 @@
       </div>
     </mat-card>
 
-    <mat-card class="kpi-card">
+    <mat-card class="kpi-card kpi-card-clickable" [class.kpi-active]="activeTabIndex === 1" (click)="activeTabIndex = 1">
       <div class="kpi-content">
         <div>
           <span class="kpi-label">Formación</span>
@@ -65,7 +81,7 @@
       </div>
     </mat-card>
 
-    <mat-card class="kpi-card">
+    <mat-card class="kpi-card kpi-card-clickable" [class.kpi-active]="activeTabIndex === 2" (click)="activeTabIndex = 2">
       <div class="kpi-content">
         <div>
           <span class="kpi-label">Postulaciones CV</span>
@@ -106,8 +122,30 @@
         }
       </div>
 
-      @if (activeTabIndex === 0) {
-        <div class="filter-dropdowns">
+      <div class="filter-dropdowns">
+        <div class="filter-dropdown">
+          <app-custom-dropdown
+            [options]="estadoFilterOptions"
+            [selectedValue]="estadoFilter"
+            label="Estado"
+            icon="fa-circle-dot"
+            [showClearOption]="true"
+            (valueChange)="estadoFilter = $event; onSearchChange()"
+          ></app-custom-dropdown>
+        </div>
+
+        <div class="filter-dropdown">
+          <app-custom-dropdown
+            [options]="plazoFilterOptions"
+            [selectedValue]="plazoFilter"
+            label="Prioridad"
+            icon="fa-clock"
+            [showClearOption]="true"
+            (valueChange)="plazoFilter = $event; onSearchChange()"
+          ></app-custom-dropdown>
+        </div>
+
+        @if (activeTabIndex === 0) {
           <div class="filter-dropdown">
             <app-custom-dropdown
               [options]="clasificacionOptions"
@@ -118,8 +156,20 @@
               (valueChange)="clienteClasificacionFilter = $event; onSearchChange()"
             ></app-custom-dropdown>
           </div>
-        </div>
-      }
+        }
+
+        @if (hasActiveFilters) {
+          <button
+            type="button"
+            class="clear-filters-btn"
+            (click)="limpiarFiltros()"
+            title="Limpiar todos los filtros"
+          >
+            <i class="fa-solid fa-filter-circle-xmark"></i>
+            <span>Limpiar</span>
+          </button>
+        }
+      </div>
     </div>
 
     <mat-tab-group
@@ -140,13 +190,21 @@
             <table class="modern-table">
               <thead>
                 <tr>
-                  <th>ID</th>
+                  <th class="sortable-th" (click)="toggleSort('id')">
+                    <span>ID</span>
+                    <i class="fa-solid" [ngClass]="sortColumn === 'id' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+                  </th>
                   <th>CLIENTE / SOLICITANTE</th>
                   <th>TIPO CLIENTE</th>
-                  <th>ASUNTO / MENSAJE</th>
                   <th>RESPONSABLE</th>
-                  <th>TIEMPO RESTANTE</th>
-                  <th>ESTADO</th>
+                  <th class="sortable-th" (click)="toggleSort('sla')">
+                    <span>TIEMPO RESTANTE</span>
+                    <i class="fa-solid" [ngClass]="sortColumn === 'sla' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+                  </th>
+                  <th class="sortable-th" (click)="toggleSort('estado')">
+                    <span>ESTADO</span>
+                    <i class="fa-solid" [ngClass]="sortColumn === 'estado' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+                  </th>
                   <th class="text-right">ACCIÓN</th>
                 </tr>
               </thead>
@@ -156,6 +214,9 @@
                   <tr>
                     <td>
                       <div class="mono-id">{{ s.id }}</div>
+                      @if (formatFechaCorta(s.fechaRecepcion)) {
+                        <div class="cell-sub">{{ formatFechaCorta(s.fechaRecepcion) }}</div>
+                      }
                     </td>
                     <td>
                       <div class="person-cell">
@@ -178,12 +239,6 @@
                       </div>
                     </td>
                     <td>
-                      <div class="asunto-title">{{ s.tipo }}</div>
-                      <div class="cell-sub truncate-msg" [matTooltip]="s.mensaje">
-                        {{ s.mensaje }}
-                      </div>
-                    </td>
-                    <td>
                       <span
                         class="responsable-text"
                         [class.unassigned]="s.responsable === 'Sin asignar'"
@@ -200,7 +255,7 @@
                     </td>
                     <td>
                       <div class="center-cell">
-                        <span class="estado-pill">{{ s.estado }}</span>
+                        <span class="estado-pill" [ngClass]="getEstadoClass(s.estado)">{{ s.estado }}</span>
                       </div>
                     </td>
                     <td class="text-right">
@@ -264,13 +319,22 @@
             <table class="modern-table">
               <thead>
                 <tr>
-                  <th>ID</th>
+                  <th class="sortable-th" (click)="toggleSort('id')">
+                    <span>ID</span>
+                    <i class="fa-solid" [ngClass]="sortColumn === 'id' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+                  </th>
                   <th>SOLICITANTE</th>
                   <th>CONSULTA</th>
                   <th>REMITENTE OFICIAL</th>
                   <th>RESPONSABLE</th>
-                  <th>TIEMPO RESTANTE</th>
-                  <th>ESTADO</th>
+                  <th class="sortable-th" (click)="toggleSort('sla')">
+                    <span>TIEMPO RESTANTE</span>
+                    <i class="fa-solid" [ngClass]="sortColumn === 'sla' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+                  </th>
+                  <th class="sortable-th" (click)="toggleSort('estado')">
+                    <span>ESTADO</span>
+                    <i class="fa-solid" [ngClass]="sortColumn === 'estado' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+                  </th>
                   <th class="text-right">ACCIÓN</th>
                 </tr>
               </thead>
@@ -280,6 +344,9 @@
                   <tr>
                     <td>
                       <div class="mono-id">{{ s.id }}</div>
+                      @if (formatFechaCorta(s.fechaRecepcion)) {
+                        <div class="cell-sub">{{ formatFechaCorta(s.fechaRecepcion) }}</div>
+                      }
                     </td>
                     <td>
                       <div class="person-cell">
@@ -317,7 +384,7 @@
                     </td>
                     <td>
                       <div class="center-cell">
-                        <span class="estado-pill">{{ s.estado }}</span>
+                        <span class="estado-pill" [ngClass]="getEstadoClass(s.estado)">{{ s.estado }}</span>
                       </div>
                     </td>
                     <td class="text-right">
@@ -381,12 +448,21 @@
             <table class="modern-table">
               <thead>
                 <tr>
-                  <th>ID</th>
+                  <th class="sortable-th" (click)="toggleSort('id')">
+                    <span>ID</span>
+                    <i class="fa-solid" [ngClass]="sortColumn === 'id' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+                  </th>
                   <th>CANDIDATO</th>
                   <th>PERFIL / EXPERIENCIA</th>
                   <th>RESPONSABLE</th>
-                  <th>TIEMPO RESTANTE</th>
-                  <th>ESTADO</th>
+                  <th class="sortable-th" (click)="toggleSort('sla')">
+                    <span>TIEMPO RESTANTE</span>
+                    <i class="fa-solid" [ngClass]="sortColumn === 'sla' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+                  </th>
+                  <th class="sortable-th" (click)="toggleSort('estado')">
+                    <span>ESTADO</span>
+                    <i class="fa-solid" [ngClass]="sortColumn === 'estado' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+                  </th>
                   <th class="text-right">ACCIÓN</th>
                 </tr>
               </thead>
@@ -396,6 +472,9 @@
                   <tr>
                     <td>
                       <div class="mono-id">{{ s.id }}</div>
+                      @if (formatFechaCorta(s.fechaRecepcion)) {
+                        <div class="cell-sub">{{ formatFechaCorta(s.fechaRecepcion) }}</div>
+                      }
                     </td>
                     <td>
                       <div class="person-cell">
@@ -433,7 +512,7 @@
                     </td>
                     <td>
                       <div class="center-cell">
-                        <span class="estado-pill">{{ s.estado }}</span>
+                        <span class="estado-pill" [ngClass]="getEstadoClass(s.estado)">{{ s.estado }}</span>
                       </div>
                     </td>
                     <td class="text-right">

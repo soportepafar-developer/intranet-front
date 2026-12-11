@@ -34,7 +34,7 @@
                 </span>
               </div>
             }
-            @if (modoEdicion) {
+            @if (editSection === 'profile') {
               <div class="avatar-overlay">
                 <label for="profileImageInput" title="Cambiar foto de perfil">
                   <i class="fa-solid fa-camera"></i>
@@ -68,7 +68,7 @@
           </div>
 
           @if (!modoEdicion) {
-            <button class="btn btn-primary edit-profile-trigger" (click)="activarEdicion()">
+            <button class="btn btn-primary edit-profile-trigger" (click)="activarEdicion('profile')">
               <i class="fa-solid fa-pen-to-square"></i> Editar Perfil
             </button>
           }
@@ -76,7 +76,7 @@
 
         <!-- Contenido Principal -->
         <div class="profile-content">
-          @if (modoEdicion) {
+          @if (editSection === 'profile') {
             <div class="edit-section">
               <div class="section-header">
                 <h3><i class="fa-solid fa-address-card"></i> Información Personal</h3>
@@ -143,9 +143,9 @@
                   </button>
                 </div>
               </form>
-
-              <div class="divider"></div>
-
+            </div>
+          } @else if (editSection === 'password') {
+            <div class="edit-section">
               <div class="section-header">
                 <h3><i class="fa-solid fa-shield-halved"></i> Seguridad y Acceso</h3>
                 <span class="section-sub">Actualiza tu contraseña para mantener protegida tu cuenta</span>
@@ -222,6 +222,9 @@
                 }
 
                 <div class="form-actions">
+                  <button type="button" class="btn btn-cancel" (click)="cancelarEdicion()">
+                    <i class="fa-solid fa-xmark"></i> Cancelar
+                  </button>
                   <button type="submit" class="btn btn-secondary" [disabled]="!passwordForm.valid || !currentPassword || !newPassword">
                     <i class="fa-solid fa-key"></i> Actualizar Contraseña
                   </button>
@@ -310,12 +313,12 @@
                     <i class="fa-solid fa-lock"></i>
                   </div>
                   <div>
-                    <strong>Credenciales de Acceso</strong>
-                    <p>Puedes actualizar tu nombre, correo, foto de perfil o contraseña cuando lo necesites.</p>
+                    <strong>Contraseña de Acceso</strong>
+                    <p>Actualiza tu contraseña para mantener protegida tu cuenta.</p>
                   </div>
                 </div>
-                <button type="button" class="btn btn-secondary" (click)="activarEdicion()">
-                  <i class="fa-solid fa-key"></i> Actualizar Datos
+                <button type="button" class="btn btn-secondary" (click)="activarEdicion('password')">
+                  <i class="fa-solid fa-key"></i> Cambiar Contraseña
                 </button>
               </div>
             </div>
